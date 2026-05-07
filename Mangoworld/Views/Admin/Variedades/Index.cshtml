@@ -1,0 +1,128 @@
+@model IEnumerable<MangoWorld.Models.Variedad>
+@{
+    ViewData["Title"] = "Gestión de Productos";
+    Layout = "_LayoutAdmin";
+}
+
+<div class="d-flex justify-content-end mb-3">
+    <a asp-controller="Admin" asp-action="VariedadCrear" class="btn btn-mango">
+        + Nuevo Producto
+    </a>
+</div>
+
+<div class="card">
+    <div class="card-body p-0">
+        <table class="table table-hover mb-0">
+            <thead class="table-success">
+                <tr>
+                    <th>Producto</th>
+                    <th>Origen</th>
+                    <th class="text-end">Precio / bolsa</th>
+                    <th class="text-end">Stock (bolsas)</th>
+                    <th class="text-center">Estado</th>
+                    <th class="text-center">Acciones</th>
+                </tr>
+            </thead>
+            <tbody>
+                @{ var lista = Model.ToList(); }
+                @for (int i = 0; i < lista.Count; i++)
+                {
+                    var v = lista[i];
+                    var stock = v.Stock?.CantidadDisponible ?? 0;
+                    <tr>
+                        <td>
+                            <div class="d-flex align-items-center gap-2">
+                                @if (!string.IsNullOrEmpty(v.ImagenURL))
+                                {
+                                    <img src="@v.ImagenURL"
+                                         style="height:38px;width:38px;object-fit:contain" />
+                                }
+                                <strong>@v.Nombre</strong>
+                            </div>
+                        </td>
+                        <td class="text-muted">@v.Origen</td>
+                        <td class="text-end fw-bold text-success">
+                            $@(v.PrecioVigente?.ToString("N2") ?? "—")
+                        </td>
+                        <td class="text-end">
+                            <span class="fw-bold @(stock == 0 ? "text-danger" : stock < 5 ? "text-warning" : "text-success")">
+                                @stock.ToString("N0")
+                            </span>
+                        </td>
+                        <td class="text-center">
+                            <span class="badge @(v.Activo ? "bg-success" : "bg-secondary")">
+                                @(v.Activo ? "Activo" : "Inactivo")
+                            </span>
+                        </td>
+                        <td class="text-center">
+                            <a asp-controller="Admin" asp-action="VariedadEditar"
+                               asp-route-id="@v.VariedadID"
+                               class="btn btn-sm btn-outline-primary">Editar</a>
+
+                            <button class="btn btn-sm btn-outline-warning"
+                                    data-bs-toggle="modal" data-bs-target="#mPrecio@(i)">
+                                Precio
+                            </button>
+                            <button class="btn btn-sm btn-outline-info"
+                                    data-bs-toggle="modal" data-bs-target="#mStock@(i)">
+                                Stock
+                            </button>
+                            <form asp-controller="Admin" asp-action="VariedadEliminar"
+                                  method="post" class="d-inline"
+                                  onsubmit="return confirm('¿Desactivar @v.Nombre?')">
+                                <input type="hidden" name="id" value="@v.VariedadID" />
+                                <button type="submit" class="btn btn-sm btn-outline-danger">Quitar</button>
+                            </form>
+                        </td>
+                    </tr>
+
+                    <div class="modal fade" id="mPrecio@(i)" tabindex="-1">
+                        <div class="modal-dialog"><div class="modal-content">
+                            <div class="modal-header card-header-green">
+                                <h6 class="modal-title text-white">Precio — @v.Nombre</h6>
+                                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                            </div>
+                            <form asp-controller="Admin" asp-action="VariedadActualizarPrecio" method="post">
+                                <div class="modal-body">
+                                    <input type="hidden" name="variedadID" value="@v.VariedadID" />
+                                    <label class="form-label fw-bold">Nuevo precio por bolsa ($)</label>
+                                    <input type="number" name="nuevoPrecio" class="form-control"
+                                           step="0.01" min="0.01" value="@v.PrecioVigente" required />
+                                </div>
+                                <div class="modal-footer">
+                                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button>
+                                    <button type="submit" class="btn btn-mango">Guardar</button>
+                                </div>
+                            </form>
+                        </div></div>
+                    </div>
+
+                    <div class="modal fade" id="mStock@(i)" tabindex="-1">
+                        <div class="modal-dialog"><div class="modal-content">
+                            <div class="modal-header card-header-green">
+                                <h6 class="modal-title text-white">Stock — @v.Nombre</h6>
+                                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                            </div>
+                            <form asp-controller="Admin" asp-action="VariedadActualizarStock" method="post">
+                                <div class="modal-body">
+                                    <input type="hidden" name="variedadID" value="@v.VariedadID" />
+                                    <label class="form-label fw-bold">Bolsas disponibles</label>
+                                    <input type="number" name="nuevaCantidad" class="form-control"
+                                           step="1" min="0" value="@stock" required />
+                                </div>
+                                <div class="modal-footer">
+                                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button>
+                                    <button type="submit" class="btn btn-mango">Actualizar</button>
+                                </div>
+                            </form>
+                        </div></div>
+                    </div>
+                }
+                @if (!lista.Any())
+                {
+                    <tr><td colspan="6" class="text-center py-4 text-muted">Sin productos.</td></tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

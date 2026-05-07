@@ -1,0 +1,86 @@
+@{
+    ViewData["Title"] = "Dashboard";
+    Layout = "_LayoutAdmin";
+}
+
+<div class="row g-3 mb-4">
+    <div class="col-md-3">
+        <div class="card text-center p-4">
+            <div class="fs-1 fw-bold text-success">@ViewBag.TotalPedidos</div>
+            <div class="text-muted small">🛒 Total de pedidos</div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card text-center p-4 border-warning">
+            <div class="fs-1 fw-bold text-warning">@ViewBag.PedidosPendientes</div>
+            <div class="text-muted small">⏳ Pedidos pendientes</div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card text-center p-4">
+            <div class="fs-1 fw-bold text-success">@ViewBag.TotalProductos</div>
+            <div class="text-muted small">🥭 Productos activos</div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card text-center p-4 border-info">
+            <div class="fs-1 fw-bold text-info">@ViewBag.ComentariosPendientes</div>
+            <div class="text-muted small">💬 Comentarios por moderar</div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-3">
+    <div class="col-md-4">
+        <div class="card p-4 h-100">
+            <h6 class="fw-bold mb-3">🚀 Acciones rápidas</h6>
+            <div class="d-flex flex-column gap-2">
+                <a asp-controller="Admin" asp-action="Variedades"
+                   class="btn btn-outline-success btn-sm text-start">
+                    🥭 Gestionar productos
+                </a>
+                <a asp-controller="Admin" asp-action="VariedadCrear"
+                   class="btn btn-outline-success btn-sm text-start">
+                    ➕ Nuevo producto
+                </a>
+                <a asp-controller="Admin" asp-action="Pedidos"
+                   class="btn btn-outline-primary btn-sm text-start">
+                    🛒 Ver todos los pedidos
+                </a>
+                <a asp-controller="Admin" asp-action="Pedidos"
+                   asp-route-estadoID="1"
+                   class="btn btn-outline-warning btn-sm text-start">
+                    ⏳ Ver pedidos pendientes
+                </a>
+                <a asp-controller="Admin" asp-action="Comentarios"
+                   asp-route-aprobado="false"
+                   class="btn btn-outline-info btn-sm text-start">
+                    💬 Moderar comentarios
+                </a>
+                <a asp-controller="Admin" asp-action="Registro"
+                   class="btn btn-outline-secondary btn-sm text-start">
+                    📋 Registro de actividad
+                </a>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-8">
+        <div class="card p-4 h-100">
+            <h6 class="fw-bold mb-2">ℹ️ Bienvenido al panel de administración</h6>
+            <p class="text-muted small mb-0">
+                Desde aquí puedes gestionar todos los aspectos de Sabores del Sol.
+                Usa el menú de la izquierda para navegar entre secciones.
+            </p>
+            <hr />
+            <p class="text-muted small mb-0">
+                <strong>👤 Sesión activa:</strong> @User.Identity?.Name<br />
+                <strong>🕐 Fecha:</strong> @DateTime.Now.ToString("dd/MM/yyyy HH:mm")<br />
+            </p>
+            <hr />
+            <p class="small text-muted mb-0">
+                Los clientes acceden directamente a la tienda sin necesidad de cuenta.
+                Solo el administrador requiere credenciales para acceder a este panel.
+            </p>
+        </div>
+    </div>
+</div>

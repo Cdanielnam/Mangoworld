@@ -1,0 +1,113 @@
+@model IEnumerable<MangoWorld.Models.Comentario>
+@{
+    ViewData["Title"] = "Moderación de Comentarios";
+    Layout = "_LayoutAdmin";
+}
+
+<div class="d-flex gap-2 mb-3">
+    <a asp-controller="Admin" asp-action="Comentarios"
+       class="btn btn-sm @(ViewBag.FiltroPendiente == null ? "btn-success" : "btn-outline-success")">
+        Todos
+    </a>
+    <a asp-controller="Admin" asp-action="Comentarios"
+       asp-route-aprobado="false"
+       class="btn btn-sm @(ViewBag.FiltroPendiente?.ToString() == "False" ? "btn-warning" : "btn-outline-warning")">
+        ⏳ Pendientes
+    </a>
+    <a asp-controller="Admin" asp-action="Comentarios"
+       asp-route-aprobado="true"
+       class="btn btn-sm @(ViewBag.FiltroPendiente?.ToString() == "True" ? "btn-success" : "btn-outline-success")">
+        ✅ Aprobados
+    </a>
+</div>
+
+<div class="card">
+    <div class="card-body p-0">
+        <table class="table table-hover mb-0">
+            <thead class="table-success">
+                <tr>
+                    <th>Cliente</th>
+                    <th>Variedad</th>
+                    <th>Comentario</th>
+                    <th class="text-center">Calif.</th>
+                    <th>Estado</th>
+                    <th>Fecha</th>
+                    <th class="text-center">Acciones</th>
+                </tr>
+            </thead>
+            <tbody>
+                @{
+                    var comentarios = Model.ToList();
+                }
+                @foreach (var c in comentarios)
+                {
+                    <tr>
+                        <td>
+                            <strong>@c.NombreCliente</strong>
+                            @if (!string.IsNullOrEmpty(c.Correo))
+                            {
+                                <br /><small class="text-muted">@c.Correo</small>
+                            }
+                        </td>
+                        <td>@c.Variedad?.Nombre</td>
+                        <td>
+                            <small>
+                                @(c.Texto.Length > 70 ? c.Texto[..70] + "…" : c.Texto)
+                            </small>
+                        </td>
+                        <td class="text-center text-warning">
+                            @{
+                                for (int s = 0; s < c.Calificacion; s++) { <text>★</text> }
+                            }
+                        </td>
+                        <td>
+                            @if (c.Aprobado)
+                            {
+                                <span class="badge bg-success">✅ Publicado</span>
+                            }
+                            else
+                            {
+                                <span class="badge bg-warning text-dark">⏳ Pendiente</span>
+                            }
+                        </td>
+                        <td><small>@c.FechaCreacion.ToString("dd/MM/yyyy")</small></td>
+                        <td class="text-center">
+                            @if (!c.Aprobado)
+                            {
+                                <form asp-controller="Admin" asp-action="ComentarioAprobar"
+                                      method="post" class="d-inline">
+                                    <input type="hidden" name="comentarioID" value="@c.ComentarioID" />
+                                    <input type="hidden" name="aprobar" value="true" />
+                                    <button type="submit" class="btn btn-sm btn-success" title="Aprobar">✅</button>
+                                </form>
+                            }
+                            else
+                            {
+                                <form asp-controller="Admin" asp-action="ComentarioAprobar"
+                                      method="post" class="d-inline">
+                                    <input type="hidden" name="comentarioID" value="@c.ComentarioID" />
+                                    <input type="hidden" name="aprobar" value="false" />
+                                    <button type="submit" class="btn btn-sm btn-outline-warning" title="Rechazar">↩️</button>
+                                </form>
+                            }
+                            <form asp-controller="Admin" asp-action="ComentarioEliminar"
+                                  method="post" class="d-inline"
+                                  onsubmit="return confirm('¿Eliminar este comentario?')">
+                                <input type="hidden" name="comentarioID" value="@c.ComentarioID" />
+                                <button type="submit" class="btn btn-sm btn-outline-danger">🗑️</button>
+                            </form>
+                        </td>
+                    </tr>
+                }
+                @if (!comentarios.Any())
+                {
+                    <tr>
+                        <td colspan="7" class="text-center py-4 text-muted">
+                            No hay comentarios en este filtro.
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

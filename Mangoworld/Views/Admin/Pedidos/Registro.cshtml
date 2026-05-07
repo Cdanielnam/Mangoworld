@@ -1,0 +1,102 @@
+@model List<MangoWorld.Models.RegistroActividadViewModel>
+@{
+    ViewData["Title"] = "Registro de Actividad";
+    Layout = "_LayoutAdmin";
+    int totalPedidos     = Model.Count(r => r.Tipo == "Pedido");
+    int totalComentarios = Model.Count(r => r.Tipo == "Comentario");
+    int pedidosPend      = Model.Count(r => r.Tipo == "Pedido" && r.Estado == "Pendiente");
+    int comentPend       = Model.Count(r => r.Tipo == "Comentario" && r.Estado == "Pendiente revisión");
+}
+
+<div class="row g-3 mb-4">
+    <div class="col-md-3">
+        <div class="card text-center p-3" style="background:#e8f5e9">
+            <div class="fs-2 fw-bold text-success">@totalPedidos</div>
+            <small class="text-muted">🛒 Pedidos recientes</small>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card text-center p-3 border-warning">
+            <div class="fs-2 fw-bold text-warning">@pedidosPend</div>
+            <small class="text-muted">⏳ Pendientes</small>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card text-center p-3" style="background:#e8f5e9">
+            <div class="fs-2 fw-bold text-success">@totalComentarios</div>
+            <small class="text-muted">💬 Comentarios recientes</small>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card text-center p-3 border-info">
+            <div class="fs-2 fw-bold text-info">@comentPend</div>
+            <small class="text-muted">🔍 Por moderar</small>
+        </div>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-body p-0">
+        <table class="table table-hover mb-0">
+            <thead class="table-success">
+                <tr>
+                    <th style="width:110px">Tipo</th>
+                    <th>Cliente</th>
+                    <th>Variedad</th>
+                    <th>Detalle</th>
+                    <th>Estado</th>
+                    <th>Fecha</th>
+                    <th class="text-center">Acción</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var r in Model)
+                {
+                    <tr>
+                        <td>
+                            @if (r.Tipo == "Pedido")
+                            {
+                                <span class="badge bg-success">🛒 Pedido</span>
+                            }
+                            else
+                            {
+                                <span class="badge bg-warning text-dark">💬 Comentario</span>
+                            }
+                        </td>
+                        <td><strong>@r.NombreCliente</strong></td>
+                        <td>@r.Variedad</td>
+                        <td><small class="text-muted">@r.Detalle</small></td>
+                        <td>
+                            <span class="badge"
+                                  style="background-color:@(r.ColorHex ?? "#888");font-size:.72rem">
+                                @r.Estado
+                            </span>
+                        </td>
+                        <td><small>@r.Fecha.ToString("dd/MM HH:mm")</small></td>
+                        <td class="text-center">
+                            @if (r.Tipo == "Pedido")
+                            {
+                                <a asp-controller="Admin" asp-action="PedidoDetalle"
+                                   asp-route-id="@r.ReferenciaID"
+                                   class="btn btn-sm btn-outline-primary">Ver</a>
+                            }
+                            else
+                            {
+                                <a asp-controller="Admin" asp-action="Comentarios"
+                                   class="btn btn-sm btn-outline-warning">Moderar</a>
+                            }
+                        </td>
+                    </tr>
+                }
+                @if (!Model.Any())
+                {
+                    <tr>
+                        <td colspan="7" class="text-center py-5 text-muted">
+                            El registro está vacío.
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

@@ -1,0 +1,187 @@
+@model MangoWorld.Models.Pedido
+@{
+    ViewData["Title"] = "Pedido #" + Model.PedidoID;
+    Layout = "_LayoutAdmin";
+    var tienePin = Model.Latitud.HasValue && Model.Longitud.HasValue;
+}
+
+@if (tienePin)
+{
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+          integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
+}
+
+<div class="mb-3 d-flex gap-2 align-items-center">
+    <a asp-controller="Admin" asp-action="Pedidos"
+       class="btn btn-sm btn-outline-secondary">← Volver</a>
+    <span class="badge fs-6"
+          style="background-color:@(Model.Estado?.ColorHex ?? "#ccc")">
+        @Model.Estado?.Nombre
+    </span>
+</div>
+
+<div class="row g-3">
+    <!-- Datos -->
+    <div class="col-md-7">
+        <div class="card mb-3">
+            <div class="card-header fw-bold card-header-green text-white">👤 Datos del cliente</div>
+            <div class="card-body">
+                <table class="table table-borderless table-sm mb-0">
+                    <tr><td class="text-muted">Nombre</td><td><strong>@Model.NombreCliente</strong></td></tr>
+                    <tr><td class="text-muted">Teléfono</td><td>@Model.Telefono</td></tr>
+                    <tr><td class="text-muted">Correo</td><td>@(Model.Correo ?? "—")</td></tr>
+                    <tr>
+                        <td class="text-muted">Dirección</td>
+                        <td>
+                            @Model.Direccion
+                            @if (Model.Departamento != null)
+                            {
+                                <text>· @Model.Departamento.Nombre</text>
+                            }
+                        </td>
+                    </tr>
+                    @if (!string.IsNullOrEmpty(Model.Notas))
+                    {
+                        <tr><td class="text-muted">Notas</td><td>@Model.Notas</td></tr>
+                    }
+                    <tr><td class="text-muted">Fecha</td><td>@Model.FechaPedido.ToString("dd/MM/yyyy HH:mm")</td></tr>
+                </table>
+            </div>
+        </div>
+
+        @if (tienePin)
+        {
+            var latStr = Model.Latitud!.Value.ToString("0.000000", System.Globalization.CultureInfo.InvariantCulture);
+            var lngStr = Model.Longitud!.Value.ToString("0.000000", System.Globalization.CultureInfo.InvariantCulture);
+            <div class="card mb-3">
+                <div class="card-header fw-bold card-header-green text-white d-flex justify-content-between align-items-center">
+                    <span>📍 Ubicación marcada por el cliente</span>
+                    <a href="https://www.google.com/maps/search/?api=1&query=@latStr,@lngStr"
+                       target="_blank" class="btn btn-sm btn-warning fw-bold text-white">
+                        🗺 Abrir en Google Maps
+                    </a>
+                </div>
+                <div class="card-body p-2">
+                    <div id="mapaPedido" style="height:280px;border-radius:6px"></div>
+                    <small class="text-muted d-block mt-2">
+                        Coordenadas: @latStr, @lngStr
+                    </small>
+                </div>
+            </div>
+        }
+
+        <div class="card">
+            <div class="card-header fw-bold card-header-green text-white">🥭 Detalles</div>
+            <div class="card-body p-0">
+                <table class="table mb-0">
+                    <thead>
+                        <tr>
+                            <th>Variedad</th>
+                            <th class="text-end">Cantidad</th>
+                            <th class="text-end">Precio/u.</th>
+                            <th class="text-end">Subtotal</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var d in Model.Detalles)
+                        {
+                            <tr>
+                                <td>@d.Variedad?.Nombre</td>
+                                <td class="text-end">@d.CantidadLb.ToString("N0") u.</td>
+                                <td class="text-end">$@d.PrecioUnitario.ToString("N2")</td>
+                                <td class="text-end fw-bold">$@d.Subtotal.ToString("N2")</td>
+                            </tr>
+                        }
+                    </tbody>
+                    <tfoot>
+                        <tr class="table-success">
+                            <td colspan="3" class="fw-bold text-end">TOTAL:</td>
+                            <td class="fw-bold text-end fs-5 text-success">
+                                $@Model.Total?.ToString("N2")
+                            </td>
+                        </tr>
+                    </tfoot>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Panel lateral -->
+    <div class="col-md-5">
+        <!-- Cambiar estado -->
+        <div class="card mb-3 border-warning">
+            <div class="card-header fw-bold" style="background:#f9a825;color:#fff">
+                🔄 Cambiar estado
+            </div>
+            <div class="card-body">
+                <form asp-controller="Admin" asp-action="PedidoCambiarEstado" method="post">
+                    <input type="hidden" name="PedidoID" value="@Model.PedidoID" />
+                    <div class="mb-2">
+                        <label class="form-label fw-bold small">Nuevo estado</label>
+                        <select name="NuevoEstadoID" class="form-select form-select-sm"
+                                asp-items="ViewBag.EstadoItems">
+                        </select>
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label fw-bold small">Observación</label>
+                        <textarea name="Observacion" class="form-control form-control-sm"
+                                  rows="2" placeholder="Ej: Contactado, en camino..."></textarea>
+                    </div>
+                    <button type="submit" class="btn btn-warning btn-sm w-100 fw-bold text-white">
+                        Actualizar estado
+                    </button>
+                </form>
+            </div>
+        </div>
+
+        <!-- Historial -->
+        <div class="card">
+            <div class="card-header fw-bold card-header-green text-white">📋 Historial de estados</div>
+            <div class="card-body p-0">
+                <ul class="list-group list-group-flush">
+                    @{
+                        var historial = Model.Historiales.OrderByDescending(h => h.FechaCambio).ToList();
+                    }
+                    @foreach (var h in historial)
+                    {
+                        <li class="list-group-item py-2">
+                            <div class="d-flex justify-content-between">
+                                <span class="badge"
+                                      style="background-color:@(h.Estado?.ColorHex ?? "#ccc")">
+                                    @h.Estado?.Nombre
+                                </span>
+                                <small class="text-muted">@h.FechaCambio.ToString("dd/MM HH:mm")</small>
+                            </div>
+                            @if (!string.IsNullOrEmpty(h.Observacion))
+                            {
+                                <small class="text-muted">@h.Observacion</small>
+                            }
+                        </li>
+                    }
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+
+@if (tienePin)
+{
+    var latS = Model.Latitud!.Value.ToString("0.000000", System.Globalization.CultureInfo.InvariantCulture);
+    var lngS = Model.Longitud!.Value.ToString("0.000000", System.Globalization.CultureInfo.InvariantCulture);
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+            integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+    <script>
+        (function () {
+            var lat = @latS;
+            var lng = @lngS;
+            var mapa = L.map('mapaPedido').setView([lat, lng], 16);
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                attribution: '© OpenStreetMap contributors',
+                maxZoom: 19
+            }).addTo(mapa);
+            L.marker([lat, lng]).addTo(mapa)
+                .bindPopup('Ubicación del cliente').openPopup();
+            setTimeout(function () { mapa.invalidateSize(); }, 200);
+        })();
+    </script>
+}

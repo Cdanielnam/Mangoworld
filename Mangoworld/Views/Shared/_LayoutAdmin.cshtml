@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] — Admin · Sabores del Sol</title>
+    <script type="importmap"></script>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <style>
+        :root { --verde:#2e7d32; --verde-dark:#1b5e20; --amarillo:#f9a825; }
+        body { background: #f5f6fa; }
+        .sidebar {
+            width: 230px; min-height: 100vh;
+            background: var(--verde-dark);
+            position: fixed; top: 0; left: 0; z-index: 100;
+        }
+        .sidebar .brand {
+            background: rgba(0,0,0,.2);
+            padding: 18px 16px;
+            color: #fff;
+            font-weight: 700;
+            font-size: 1.1rem;
+            border-bottom: 1px solid rgba(255,255,255,.1);
+        }
+        .sidebar .nav-link {
+            color: rgba(255,255,255,.8);
+            padding: 10px 16px;
+            font-size: .9rem;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            border-radius: 0;
+        }
+        .sidebar .nav-link:hover,
+        .sidebar .nav-link.active { background: rgba(255,255,255,.12); color: #fff; }
+        .sidebar .nav-section {
+            font-size: .7rem;
+            color: rgba(255,255,255,.4);
+            text-transform: uppercase;
+            letter-spacing: .8px;
+            padding: 14px 16px 4px;
+        }
+        .main-content {
+            margin-left: 230px;
+            padding: 0;
+        }
+        .topbar {
+            background: #fff;
+            border-bottom: 1px solid #e0e0e0;
+            padding: 12px 24px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        .topbar .page-title { font-weight: 700; color: var(--verde); margin: 0; }
+        .content-area { padding: 24px; }
+        .btn-mango { background-color: var(--amarillo); color: #fff; border: none; }
+        .btn-mango:hover { background-color: #e65100; color: #fff; }
+        .card { border: none; box-shadow: 0 1px 4px rgba(0,0,0,.08); }
+        .card-header-green { background: var(--verde); color: #fff; }
+    </style>
+</head>
+<body>
+
+    <!-- SIDEBAR -->
+    <div class="sidebar d-flex flex-column">
+        <div class="brand"><img src="/img/logo.jpeg" style="height:30px;width:auto;object-fit:contain" alt=""/> Sabores del Sol<br><small style="font-size:.7rem;font-weight:400;opacity:.7">Panel de Administración</small></div>
+
+        <nav class="flex-grow-1 pt-2">
+            <div class="nav-section">Principal</div>
+            <a class="nav-link" asp-controller="Admin" asp-action="Dashboard">📊 Dashboard</a>
+            <a class="nav-link" asp-controller="Admin" asp-action="Registro">📋 Registro de actividad</a>
+
+            <div class="nav-section">Catálogo</div>
+            <a class="nav-link" asp-controller="Admin" asp-action="Variedades">🥭 Variedades</a>
+
+            <div class="nav-section">Ventas</div>
+            <a class="nav-link" asp-controller="Admin" asp-action="Pedidos">🛒 Pedidos</a>
+
+            <div class="nav-section">Comunidad</div>
+            <a class="nav-link" asp-controller="Admin" asp-action="Comentarios">💬 Comentarios</a>
+
+            
+        </nav>
+
+        <div class="p-3 border-top" style="border-color:rgba(255,255,255,.1)!important">
+            <div class="text-white small mb-2 opacity-75">
+                👤 @User.Identity?.Name
+            </div>
+            <form asp-controller="Admin" asp-action="Logout" method="post">
+                <button type="submit" class="btn btn-sm btn-outline-light w-100">🚪 Cerrar sesión</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- CONTENIDO PRINCIPAL -->
+    <div class="main-content">
+        <div class="topbar">
+            <h5 class="page-title">@(ViewData["Title"] ?? "Administración")</h5>
+            <small class="text-muted">Sabores del Sol Admin</small>
+        </div>
+
+        <div class="content-area">
+            @if (TempData["Exito"] != null)
+            {
+                <div class="alert alert-success alert-dismissible fade show">
+                    ✅ @TempData["Exito"]
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+            }
+            @if (TempData["Error"] != null)
+            {
+                <div class="alert alert-danger alert-dismissible fade show">
+                    ❌ @TempData["Error"]
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+            }
+            @RenderBody()
+        </div>
+    </div>
+
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

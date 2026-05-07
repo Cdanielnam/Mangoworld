@@ -1,0 +1,49 @@
+@{
+    ViewData["Title"] = "Consultar mi pedido";
+}
+
+<div class="row justify-content-center">
+    <div class="col-md-6">
+        <div class="card shadow-sm">
+            <div class="card-header text-white py-3"
+                 style="background:linear-gradient(135deg,#1b5e20,#388e3c)">
+                <h5 class="mb-0 fw-bold">📦 Consultar mi pedido</h5>
+                <small class="opacity-75">Ingresa el número de pedido o tu teléfono</small>
+            </div>
+            <div class="card-body">
+                @if (ViewBag.Error != null)
+                {
+                    <div class="alert alert-danger">@ViewBag.Error</div>
+                }
+
+                <form asp-action="Consultar" method="post">
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">Número de pedido</label>
+                        <input type="number" name="pedidoID" class="form-control"
+                               placeholder="Ej: 5" min="1" />
+                        <small class="text-muted">El número que apareció al confirmar tu pedido</small>
+                    </div>
+
+                    <div class="text-center text-muted my-3">— O bien —</div>
+
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">Tu teléfono</label>
+                        <input type="text" name="telefono" class="form-control"
+                               placeholder="+503 0000-0000" />
+                        <small class="text-muted">Te mostraremos tu pedido más reciente</small>
+                    </div>
+
+                    <button type="submit" class="btn btn-mango w-100 fw-bold">
+                        🔍 Buscar mi pedido
+                    </button>
+                </form>
+            </div>
+        </div>
+
+        <div class="text-center mt-3">
+            <a asp-controller="Home" asp-action="Index" class="text-muted small">
+                ← Volver al inicio
+            </a>
+        </div>
+    </div>
+</div>

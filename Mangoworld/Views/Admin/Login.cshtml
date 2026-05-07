@@ -1,0 +1,85 @@
+@{
+    ViewData["Title"] = "Acceso Administrador";
+    Layout = null; // Sin layout, página completamente propia
+}
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Admin — Sabores del Sol</title>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <style>
+        body {
+            background: linear-gradient(135deg, #1b5e20, #388e3c);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .login-card {
+            width: 100%;
+            max-width: 400px;
+            border-radius: 16px;
+            overflow: hidden;
+            box-shadow: 0 8px 40px rgba(0,0,0,.3);
+        }
+        .login-header {
+            background: #1b5e20;
+            color: #fff;
+            padding: 32px;
+            text-align: center;
+        }
+        .login-body { padding: 28px; background: #fff; }
+        .btn-login { background: #f9a825; color: #fff; border: none; }
+        .btn-login:hover { background: #e65100; color: #fff; }
+        .back-link { color: rgba(255,255,255,.7); font-size: .85rem; }
+        .back-link:hover { color: #fff; }
+    </style>
+</head>
+<body>
+    <div class="login-card">
+        <div class="login-header">
+            <div style="font-size:3rem">🥭</div>
+            <h4 class="fw-bold mb-1">Sabores del Sol</h4>
+            <p class="mb-0 opacity-75 small">Panel de Administración</p>
+        </div>
+        <div class="login-body">
+            @if (!string.IsNullOrEmpty(ViewBag.Error as string))
+            {
+                <div class="alert alert-danger py-2 small">❌ @ViewBag.Error</div>
+            }
+
+            <form asp-controller="Admin" asp-action="Login" method="post">
+                <input type="hidden" name="returnUrl" value="@ViewBag.ReturnUrl" />
+
+                <div class="mb-3">
+                    <label class="form-label fw-bold">Correo electrónico</label>
+                    <input type="email" name="correo" class="form-control"
+                           placeholder="admin@mangoworld.com"
+                           required autocomplete="email" />
+                </div>
+                <div class="mb-4">
+                    <label class="form-label fw-bold">Contraseña</label>
+                    <input type="password" name="password" class="form-control"
+                           placeholder="••••••••"
+                           required autocomplete="current-password" />
+                </div>
+                <button type="submit" class="btn btn-login w-100 fw-bold py-2">
+                    🔐 Ingresar al panel
+                </button>
+            </form>
+
+            <div class="text-center mt-4">
+                <a asp-controller="Home" asp-action="Index"
+                   class="text-muted small text-decoration-none">
+                    ← Volver a la tienda
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

@@ -1,0 +1,360 @@
+@model MangoWorld.DTOs.CrearPedidoDto
+@{
+    ViewData["Title"] = "Hacer Pedido";
+
+    int preseleccionada = ViewBag.VariedadPreseleccionada ?? 0;
+
+    // Diccionario de stock que pasamos al JS
+    var stockDict = ViewBag.StockPorVariedad as Dictionary<int, int> ?? new Dictionary<int, int>();
+    var stockJson = System.Text.Json.JsonSerializer.Serialize(stockDict);
+}
+
+<!-- Leaflet CSS (mapa gratis sin API key) -->
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+      integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
+
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+
+        <!-- Encabezado -->
+        <div class="rounded-3 text-white p-4 mb-3"
+             style="background:linear-gradient(135deg,#1b5e20,#388e3c)">
+            <h4 class="mb-0 fw-bold">🛒 Hacer un pedido</h4>
+            <small class="opacity-75">
+                📦 Nos contactaremos en menos de 24h para confirmar tu entrega.
+                No necesitas crear una cuenta.
+            </small>
+        </div>
+
+        <div class="card shadow-sm">
+            <div class="card-body">
+                <!-- Mensaje de errores del servidor (incluye errores de stock) -->
+                @if (!ViewData.ModelState.IsValid)
+                {
+                    <div class="alert alert-danger">
+                        <strong>⚠ No se pudo registrar el pedido:</strong>
+                        <ul class="mb-0 mt-1">
+                            @foreach (var error in ViewData.ModelState.Values.SelectMany(v => v.Errors))
+                            {
+                                <li>@error.ErrorMessage</li>
+                            }
+                        </ul>
+                    </div>
+                }
+
+                <form asp-action="Nuevo" method="post" id="formPedido">
+                    <div asp-validation-summary="ModelOnly" class="alert alert-danger" hidden></div>
+
+                    <!-- Datos del cliente -->
+                    <h6 class="fw-bold mb-3 text-success">👤 Tus datos de contacto</h6>
+                    <div class="row g-3 mb-4">
+                        <div class="col-md-6">
+                            <label asp-for="NombreCliente" class="form-label fw-bold"></label>
+                            <input asp-for="NombreCliente" class="form-control"
+                                   placeholder="Tu nombre completo" />
+                            <span asp-validation-for="NombreCliente" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-6">
+                            <label asp-for="Telefono" class="form-label fw-bold"></label>
+                            <input asp-for="Telefono" class="form-control"
+                                   placeholder="+503 0000-0000" />
+                            <span asp-validation-for="Telefono" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-6">
+                            <label asp-for="Correo" class="form-label fw-bold"></label>
+                            <input asp-for="Correo" class="form-control"
+                                   placeholder="tu@correo.com (opcional)" />
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-bold">Departamento</label>
+                            <select name="DepartamentoID" class="form-select"
+                                    asp-items="ViewBag.Departamentos">
+                                <option value="">— Seleccionar departamento —</option>
+                            </select>
+                        </div>
+                        <div class="col-12">
+                            <label asp-for="Direccion" class="form-label fw-bold"></label>
+                            <input asp-for="Direccion" class="form-control"
+                                   placeholder="Col., municipio, departamento, referencias..." />
+                            <span asp-validation-for="Direccion" class="text-danger small"></span>
+                        </div>
+
+                        <!-- ===== MAPA INTERACTIVO (Leaflet) ===== -->
+                        <div class="col-12">
+                            <label class="form-label fw-bold">
+                                📍 Marca tu ubicación exacta en el mapa
+                                <small class="text-muted fw-normal">(opcional pero ayuda mucho a la entrega)</small>
+                            </label>
+                            <div class="d-flex gap-2 mb-2 flex-wrap">
+                                <button type="button" id="btnMiUbicacion"
+                                        class="btn btn-sm btn-outline-success">
+                                    🎯 Usar mi ubicación actual
+                                </button>
+                                <button type="button" id="btnLimpiarPin"
+                                        class="btn btn-sm btn-outline-secondary" style="display:none;">
+                                    ✕ Quitar pin
+                                </button>
+                                <small id="coordsTexto" class="text-muted align-self-center"></small>
+                            </div>
+                            <div id="mapa" style="height:300px;border-radius:8px;border:2px solid #aed581;"></div>
+                            <small class="text-muted d-block mt-1">
+                                Haz click en el mapa o arrastra el pin para marcar tu casa con precisión.
+                            </small>
+                            <input type="hidden" asp-for="Latitud" id="Latitud" />
+                            <input type="hidden" asp-for="Longitud" id="Longitud" />
+                        </div>
+
+                        <div class="col-12">
+                            <label asp-for="Notas" class="form-label fw-bold"></label>
+                            <textarea asp-for="Notas" class="form-control" rows="2"
+                                      placeholder="Horario preferido, instrucciones especiales..."></textarea>
+                        </div>
+                    </div>
+
+                    <!-- Líneas del pedido -->
+                    <h6 class="fw-bold mb-3 text-success">🥭 ¿Qué deseas pedir?</h6>
+                    <div id="lineas-pedido">
+                        <!-- Primera línea siempre visible -->
+                        <div class="row g-2 mb-3 linea-row">
+                            <div class="col-md-7">
+                                <select name="Detalles[0].VariedadID" class="form-select select-variedad"
+                                        asp-items="ViewBag.Variedades" required>
+                                    <option value="">— Seleccionar producto —</option>
+                                </select>
+                            </div>
+                            <div class="col-md-3">
+                                <input type="number" name="Detalles[0].CantidadLb"
+                                       class="form-control input-cantidad" placeholder="Cantidad"
+                                       min="1" step="1" required />
+                            </div>
+                            <div class="col-md-2 d-flex align-items-center">
+                                <span class="text-muted small">unidades</span>
+                            </div>
+                            <div class="col-12 stock-info" style="display:none;">
+                                <small class="indicador-stock"></small>
+                            </div>
+                        </div>
+                    </div>
+
+                    <button type="button" class="btn btn-sm btn-outline-success mb-4"
+                            id="btnAgregarLinea">
+                        + Agregar otro producto
+                    </button>
+
+                    <div class="d-flex gap-2">
+                        <button type="submit" class="btn btn-mango btn-lg fw-bold">
+                            📋 Registrar pedido
+                        </button>
+                        <a asp-controller="Variedades" asp-action="Index"
+                               class="btn btn-outline-secondary btn-lg">
+                            Cancelar
+                        </a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    @{
+        await Html.RenderPartialAsync("_ValidationScriptsPartial");
+    }
+
+    <!-- Leaflet JS (mapa gratis) -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+            integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+
+    <script>
+        // ============================================================
+        // MAPA INTERACTIVO (Leaflet + OpenStreetMap)
+        // ============================================================
+        (function () {
+            // San Salvador como punto inicial
+            var centroSV = [13.6929, -89.2182];
+            var zoomInicial = 9;
+
+            var mapa = L.map('mapa').setView(centroSV, zoomInicial);
+
+            // Capa de OpenStreetMap (gratis, sin API key)
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                attribution: '© OpenStreetMap contributors',
+                maxZoom: 19
+            }).addTo(mapa);
+
+            var marcador = null;
+            var inputLat = document.getElementById('Latitud');
+            var inputLng = document.getElementById('Longitud');
+            var coordsTexto = document.getElementById('coordsTexto');
+            var btnLimpiar = document.getElementById('btnLimpiarPin');
+
+            function colocarPin(lat, lng) {
+                if (marcador) {
+                    marcador.setLatLng([lat, lng]);
+                } else {
+                    marcador = L.marker([lat, lng], { draggable: true }).addTo(mapa);
+                    marcador.on('dragend', function (e) {
+                        var pos = e.target.getLatLng();
+                        actualizarValores(pos.lat, pos.lng);
+                    });
+                }
+                actualizarValores(lat, lng);
+                btnLimpiar.style.display = 'inline-block';
+            }
+
+            function actualizarValores(lat, lng) {
+                inputLat.value = lat.toFixed(6);
+                inputLng.value = lng.toFixed(6);
+                coordsTexto.textContent = '📍 Pin colocado en: ' +
+                    lat.toFixed(5) + ', ' + lng.toFixed(5);
+            }
+
+            // Click en el mapa = colocar pin
+            mapa.on('click', function (e) {
+                colocarPin(e.latlng.lat, e.latlng.lng);
+            });
+
+            // Botón "Usar mi ubicación actual"
+            document.getElementById('btnMiUbicacion').addEventListener('click', function () {
+                if (!navigator.geolocation) {
+                    alert('Tu navegador no permite obtener la ubicación.');
+                    return;
+                }
+                this.textContent = '🔄 Obteniendo ubicación...';
+                this.disabled = true;
+                var btn = this;
+
+                navigator.geolocation.getCurrentPosition(
+                    function (pos) {
+                        var lat = pos.coords.latitude;
+                        var lng = pos.coords.longitude;
+                        mapa.setView([lat, lng], 16);
+                        colocarPin(lat, lng);
+                        btn.textContent = '🎯 Usar mi ubicación actual';
+                        btn.disabled = false;
+                    },
+                    function () {
+                        alert('No se pudo obtener tu ubicación. Marca el pin manualmente en el mapa.');
+                        btn.textContent = '🎯 Usar mi ubicación actual';
+                        btn.disabled = false;
+                    },
+                    { timeout: 10000, enableHighAccuracy: true }
+                );
+            });
+
+            // Botón "Quitar pin"
+            btnLimpiar.addEventListener('click', function () {
+                if (marcador) {
+                    mapa.removeLayer(marcador);
+                    marcador = null;
+                }
+                inputLat.value = '';
+                inputLng.value = '';
+                coordsTexto.textContent = '';
+                btnLimpiar.style.display = 'none';
+            });
+
+            // Forzar recálculo del tamaño del mapa después de renderizar
+            // (Leaflet a veces se ve roto si el contenedor no tenía tamaño al crearse)
+            setTimeout(function () { mapa.invalidateSize(); }, 200);
+        })();
+    </script>
+
+    <script>
+        // ============================================================
+        // STOCK Y CANTIDADES
+        // ============================================================
+        (function () {
+            // Diccionario { variedadID: stockDisponible } — viene del controlador
+            var stockPorVariedad = @Html.Raw(stockJson);
+            var indice = 1;
+
+            // ===== ACTUALIZAR INFO DE STOCK CUANDO SE SELECCIONA UN PRODUCTO =====
+            function actualizarStock(fila) {
+                var select = fila.querySelector('.select-variedad');
+                var input  = fila.querySelector('.input-cantidad');
+                var info   = fila.querySelector('.stock-info');
+                var ind    = fila.querySelector('.indicador-stock');
+
+                var variedadID = select.value;
+                if (!variedadID) {
+                    info.style.display = 'none';
+                    input.removeAttribute('max');
+                    return;
+                }
+
+                var stock = stockPorVariedad[variedadID] || 0;
+                input.max = stock;
+
+                info.style.display = 'block';
+                if (stock <= 0) {
+                    ind.className = 'indicador-stock text-danger fw-bold';
+                    ind.textContent = '⚠ Sin stock disponible';
+                    input.value = '';
+                    input.disabled = true;
+                } else {
+                    input.disabled = false;
+                    ind.className = 'indicador-stock text-success';
+                    ind.textContent = '✓ Disponible: ' + stock + ' unidades';
+                }
+                validarCantidad(input);
+            }
+
+            // ===== VALIDAR QUE LA CANTIDAD NO EXCEDA EL STOCK =====
+            function validarCantidad(input) {
+                var max = parseInt(input.max) || Infinity;
+                var val = parseInt(input.value) || 0;
+                if (val > max) {
+                    input.setCustomValidity('No puedes pedir más de ' + max + ' unidades.');
+                    input.classList.add('is-invalid');
+                } else {
+                    input.setCustomValidity('');
+                    input.classList.remove('is-invalid');
+                }
+            }
+
+            // ===== EVENTOS GLOBALES (funciona también para filas agregadas dinámicamente) =====
+            document.addEventListener('change', function (e) {
+                if (e.target.matches('.select-variedad')) {
+                    actualizarStock(e.target.closest('.linea-row'));
+                }
+            });
+
+            document.addEventListener('input', function (e) {
+                if (e.target.matches('.input-cantidad')) {
+                    validarCantidad(e.target);
+                }
+            });
+
+            // ===== AGREGAR NUEVA LÍNEA =====
+            document.getElementById('btnAgregarLinea').addEventListener('click', function () {
+                var contenedor = document.getElementById('lineas-pedido');
+                var primeraFila = contenedor.querySelector('.linea-row');
+                var fila = primeraFila.cloneNode(true);
+
+                // Reset valores y nombres
+                var sel = fila.querySelector('.select-variedad');
+                sel.name = 'Detalles[' + indice + '].VariedadID';
+                sel.value = '';
+
+                var inp = fila.querySelector('.input-cantidad');
+                inp.name = 'Detalles[' + indice + '].CantidadLb';
+                inp.value = '';
+                inp.disabled = false;
+                inp.removeAttribute('max');
+                inp.classList.remove('is-invalid');
+
+                // Ocultar info de stock
+                fila.querySelector('.stock-info').style.display = 'none';
+
+                // Reemplazar el span "unidades" por un botón eliminar
+                var spanCol = fila.querySelector('.col-md-2');
+                spanCol.innerHTML = '<button type="button" class="btn btn-sm btn-outline-danger" ' +
+                                    'onclick="this.closest(\'.linea-row\').remove()">✕ Quitar</button>';
+
+                contenedor.appendChild(fila);
+                indice++;
+            });
+        })();
+    </script>
+}

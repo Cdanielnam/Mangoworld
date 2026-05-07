@@ -1,0 +1,71 @@
+@model MangoWorld.Models.CatalogoViewModel
+@{ ViewData["Title"] = "Productos"; }
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h3 class="mb-0 fw-bold" style="color:#2e7d32">Nuestros productos</h3>
+    <a asp-controller="Pedidos" asp-action="Nuevo" class="btn btn-mango">
+        Hacer un pedido
+    </a>
+</div>
+
+<div class="row g-3">
+    @foreach (var v in Model.Variedades)
+    {
+        <div class="col-md-3 col-sm-6">
+            <div class="card h-100 shadow-sm">
+                <div class="card-img-top d-flex align-items-center justify-content-center"
+                     style="background:#f9f9f9;min-height:170px;overflow:hidden">
+                    @if (!string.IsNullOrEmpty(v.ImagenURL))
+                    {
+                        <img src="@v.ImagenURL" alt="@v.Nombre"
+                             class="img-fluid p-2"
+                             style="max-height:165px;object-fit:contain" />
+                    }
+                    else
+                    {
+                        <i class="bi bi-bag" style="font-size:3rem;color:#ccc"></i>
+                    }
+                </div>
+                <div class="card-body d-flex flex-column">
+                    <h6 class="fw-bold mb-0">@v.Nombre</h6>
+                    <small class="text-muted mb-1">@v.Origen</small>
+                    <p class="small text-muted mb-2" style="line-height:1.4">@v.Descripcion</p>
+                    <div class="fw-bold fs-5 text-success mb-1">
+                        $@(v.PrecioVigente?.ToString("N2") ?? "—")
+                        <small class="fw-normal text-muted" style="font-size:.75rem">/ bolsa</small>
+                    </div>
+                    <small class="text-muted mb-3">
+                        Disponibles: @v.StockDisponible.ToString("N0") bolsas
+                        @if (!v.Disponible)
+                        {
+                            <span class="badge bg-secondary ms-1">Agotado</span>
+                        }
+                    </small>
+                    <div class="mt-auto d-flex gap-1">
+                        @if (v.Disponible)
+                        {
+                            <a asp-controller="Pedidos" asp-action="Nuevo"
+                               asp-route-variedadID="@v.VariedadID"
+                               class="btn btn-mango btn-sm flex-grow-1">Pedir</a>
+                        }
+                        else
+                        {
+                            <button class="btn btn-secondary btn-sm flex-grow-1" disabled>Agotado</button>
+                        }
+                        <a asp-controller="Variedades" asp-action="Detalle"
+                           asp-route-id="@v.VariedadID"
+                           class="btn btn-outline-success btn-sm">
+                            <i class="bi bi-chat"></i>
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    }
+    @if (!Model.Variedades.Any())
+    {
+        <div class="col-12 text-center py-5 text-muted">
+            <p>No hay productos disponibles en este momento.</p>
+        </div>
+    }
+</div>

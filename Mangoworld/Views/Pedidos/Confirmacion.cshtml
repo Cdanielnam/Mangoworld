@@ -1,0 +1,221 @@
+@model MangoWorld.Models.Pedido
+@{
+    ViewData["Title"] = "Pedido Confirmado";
+    var todosEstados = ViewBag.TodosEstados as List<MangoWorld.Models.EstadoPedido>
+                       ?? new List<MangoWorld.Models.EstadoPedido>();
+    var estadoActual = Model.Estado;
+    var ordenActual = estadoActual?.Orden ?? 0;
+    var totalEstados = todosEstados.Count;
+    var indiceActual = todosEstados.FindIndex(e => e.EstadoID == Model.EstadoID);
+
+    // Calculamos el porcentaje de avance de la barra
+    double porcentaje = 0;
+    if (totalEstados > 1 && indiceActual >= 0)
+        porcentaje = (indiceActual / (double)(totalEstados - 1)) * 100;
+}
+
+<style>
+    /* ===== BARRITA DE PROGRESO ===== */
+    .progress-tracker {
+        position: relative;
+        padding: 30px 12px 12px 12px;
+    }
+    .progress-tracker .track {
+        position: absolute;
+        top: 50px;
+        left: 12px;
+        right: 12px;
+        height: 4px;
+        background: #e0e0e0;
+        border-radius: 4px;
+        z-index: 0;
+    }
+    .progress-tracker .track-fill {
+        position: absolute;
+        top: 50px;
+        left: 12px;
+        height: 4px;
+        background: linear-gradient(90deg, #2e7d32, #66bb6a);
+        border-radius: 4px;
+        z-index: 1;
+        transition: width 0.6s ease;
+    }
+    .progress-tracker .steps {
+        display: flex;
+        justify-content: space-between;
+        position: relative;
+        z-index: 2;
+    }
+    .progress-tracker .step {
+        flex: 1;
+        text-align: center;
+        position: relative;
+    }
+    .progress-tracker .step .circle {
+        width: 36px;
+        height: 36px;
+        border-radius: 50%;
+        background: #fff;
+        border: 3px solid #e0e0e0;
+        margin: 0 auto 8px auto;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-weight: bold;
+        color: #999;
+        transition: all 0.3s ease;
+    }
+    .progress-tracker .step.completed .circle {
+        background: #2e7d32;
+        border-color: #2e7d32;
+        color: #fff;
+    }
+    .progress-tracker .step.current .circle {
+        background: #f9a825;
+        border-color: #f9a825;
+        color: #fff;
+        box-shadow: 0 0 0 6px rgba(249,168,37,.25);
+        animation: pulse 1.6s infinite;
+    }
+    .progress-tracker .step .label {
+        font-size: .8rem;
+        color: #666;
+        font-weight: 600;
+    }
+    .progress-tracker .step.completed .label,
+    .progress-tracker .step.current .label {
+        color: #2e7d32;
+    }
+    @@keyframes pulse {
+        0%   { box-shadow: 0 0 0 0 rgba(249,168,37,.5); }
+        70%  { box-shadow: 0 0 0 10px rgba(249,168,37,0); }
+        100% { box-shadow: 0 0 0 0 rgba(249,168,37,0); }
+    }
+    @@media (max-width: 576px) {
+        .progress-tracker .step .label { font-size: .65rem; }
+        .progress-tracker .step .circle { width: 28px; height: 28px; }
+    }
+</style>
+
+<div class="row justify-content-center">
+    <div class="col-md-8">
+        <div class="card border-success shadow-sm">
+            <div class="card-header text-white text-center py-4"
+                 style="background:#2e7d32">
+                <div style="font-size:3rem">✅</div>
+                <h4 class="mb-0 fw-bold">¡Pedido registrado!</h4>
+                <p class="mb-0 opacity-90">Pedido #@Model.PedidoID</p>
+            </div>
+            <div class="card-body">
+
+                <!-- ===== BARRITA DE ESTADO ===== -->
+                <h6 class="fw-bold mb-2 text-success">📦 Estado de tu pedido</h6>
+                <div class="progress-tracker mb-3">
+                    <div class="track"></div>
+                    <div class="track-fill" style="width: @porcentaje.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)%"></div>
+                    <div class="steps">
+                        @for (int i = 0; i < todosEstados.Count; i++)
+                        {
+                            var estado = todosEstados[i];
+                            string clase = "";
+                            if (i < indiceActual) clase = "completed";
+                            else if (i == indiceActual) clase = "current";
+
+                            <div class="step @clase">
+                                <div class="circle">
+                                    @if (clase == "completed")
+                                    {
+                                        <text>✓</text>
+                                    }
+                                    else
+                                    {
+                                        @(i + 1)
+                                    }
+                                </div>
+                                <div class="label">@estado.Nombre</div>
+                            </div>
+                        }
+                    </div>
+                </div>
+
+                @if (estadoActual != null)
+                {
+                    <div class="alert" style="background-color:@(estadoActual.ColorHex ?? "#e8f5e9");border:none">
+                        <strong style="color:@(estadoActual.ColorHex == null ? "#2e7d32" : "#fff")">
+                            Tu pedido está: @estadoActual.Nombre
+                        </strong>
+                        @{
+                            // Tomamos la observación más reciente del historial
+                            var ultima = Model.Historiales?.OrderByDescending(h => h.FechaCambio).FirstOrDefault();
+                        }
+                        @if (ultima != null && !string.IsNullOrEmpty(ultima.Observacion))
+                        {
+                            <div class="small mt-1" style="color:@(estadoActual.ColorHex == null ? "#555" : "#fff")">
+                                @ultima.Observacion
+                            </div>
+                        }
+                    </div>
+                }
+
+                <div class="alert alert-success">
+                    🥭 Nos contactaremos al <strong>@Model.Telefono</strong>
+                    en menos de 24 horas para confirmar tu entrega.
+                </div>
+
+                <h6 class="fw-bold mb-3">Resumen del pedido</h6>
+                <table class="table table-sm">
+                    <thead>
+                        <tr>
+                            <th>Variedad</th>
+                            <th class="text-end">Cantidad</th>
+                            <th class="text-end">Precio/u.</th>
+                            <th class="text-end">Subtotal</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var d in Model.Detalles)
+                        {
+                            <tr>
+                                <td>@d.Variedad?.Nombre</td>
+                                <td class="text-end">@d.CantidadLb.ToString("N0") u.</td>
+                                <td class="text-end">$@d.PrecioUnitario.ToString("N2")</td>
+                                <td class="text-end fw-bold">$@d.Subtotal.ToString("N2")</td>
+                            </tr>
+                        }
+                    </tbody>
+                    <tfoot>
+                        <tr class="table-success">
+                            <td colspan="3" class="fw-bold text-end">TOTAL:</td>
+                            <td class="fw-bold text-end fs-5">$@Model.Total?.ToString("N2")</td>
+                        </tr>
+                    </tfoot>
+                </table>
+
+                <p class="mb-1">
+                    <strong>📍 Entrega:</strong> @Model.Direccion
+                    @if (Model.Departamento != null)
+                    {
+                        <text>· @Model.Departamento.Nombre</text>
+                    }
+                </p>
+                @if (!string.IsNullOrEmpty(Model.Notas))
+                {
+                    <p class="mb-1"><strong>📝 Notas:</strong> @Model.Notas</p>
+                }
+
+                <div class="alert alert-info small mt-3 mb-3">
+                    💾 Guarda esta página en favoritos para volver a ver el estado de tu pedido.
+                    También puedes consultarlo con tu teléfono en
+                    <a asp-action="Consultar" class="alert-link">Consultar mi pedido</a>.
+                </div>
+
+                <div class="d-flex gap-2 flex-wrap">
+                    <a asp-controller="Variedades" asp-action="Index"
+                       class="btn btn-outline-success">Ver más variedades</a>
+                    <a asp-controller="Home" asp-action="Index"
+                       class="btn btn-outline-secondary">Volver al inicio</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

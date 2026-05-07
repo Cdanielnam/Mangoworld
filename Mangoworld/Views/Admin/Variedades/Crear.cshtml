@@ -1,0 +1,86 @@
+@model MangoWorld.Models.Variedad
+@{
+    ViewData["Title"] = "Nuevo Producto"; Layout = "_LayoutAdmin";
+}
+
+<div class="row justify-content-center">
+    <div class="col-md-7">
+        <div class="card">
+            <div class="card-header card-header-green">
+                <h5 class="mb-0 text-white">Nuevo Producto</h5>
+            </div>
+            <div class="card-body">
+                <form asp-controller="Admin" asp-action="VariedadCrear" method="post" enctype="multipart/form-data">
+                    <div asp-validation-summary="ModelOnly" class="alert alert-danger" hidden></div>
+                    <div class="row g-3">
+                        <div class="col-md-8">
+                            <label class="form-label fw-bold">Nombre del producto</label>
+                            <input asp-for="Nombre" class="form-control" placeholder="Ej: Guineo Deshidratado" />
+                            <span asp-validation-for="Nombre" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label fw-bold">Precio por bolsa ($)</label>
+                            <input type="number" name="precio" class="form-control"
+                                   step="0.01" min="0.01" placeholder="0.00" required />
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-bold">Origen</label>
+                            <input asp-for="Origen" class="form-control" value="El Salvador" />
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-bold">Imagen del producto</label>
+                            <input type="file" name="imagen" id="imagenInput"
+                                   class="form-control" accept="image/jpeg,image/png,image/gif,image/webp" />
+                            <small class="text-muted">Formatos: JPG, PNG, GIF, WEBP (máx. 5 MB)</small>
+                            <div id="previewContainer" class="mt-2" style="display:none;">
+                                <img id="imagenPreview" src="" alt="Vista previa"
+                                     style="max-height:120px;border-radius:6px;border:1px solid #ddd" />
+                            </div>
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label fw-bold">Descripción</label>
+                            <textarea asp-for="Descripcion" class="form-control" rows="2"
+                                      placeholder="Descripción del producto..."></textarea>
+                        </div>
+                    </div>
+                    <div class="d-flex gap-2 mt-4">
+                        <button type="submit" class="btn btn-mango">Guardar</button>
+                        <a asp-controller="Admin" asp-action="Variedades"
+                           class="btn btn-outline-secondary">Cancelar</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    @{
+        await Html.RenderPartialAsync("_ValidationScriptsPartial");
+    }
+    <script>
+        // Vista previa de la imagen seleccionada
+        document.getElementById('imagenInput').addEventListener('change', function (e) {
+            var file = e.target.files[0];
+            var preview = document.getElementById('imagenPreview');
+            var container = document.getElementById('previewContainer');
+
+            if (file) {
+                if (file.size > 5 * 1024 * 1024) {
+                    alert('La imagen no puede pesar más de 5 MB.');
+                    e.target.value = '';
+                    container.style.display = 'none';
+                    return;
+                }
+                var reader = new FileReader();
+                reader.onload = function (ev) {
+                    preview.src = ev.target.result;
+                    container.style.display = 'block';
+                };
+                reader.readAsDataURL(file);
+            } else {
+                container.style.display = 'none';
+            }
+        });
+    </script>
+}
